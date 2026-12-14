@@ -134,9 +134,9 @@ class AutoRecon:
 		jquery.find_append_file(res, file.file.get(config.TXT.META_EMAIL), '.emails // empty | .[]'                                       )
 		jquery.find_append_file(res, file.file.get(config.TXT.SUBDOMAIN ), '.hosts // empty | .[] | select(contains(":") | not)'          )
 		jquery.find_append_file(res, file.file.get(config.TXT.SUBDOMAIN ), '.hosts // empty | .[] | select(contains(":")) | split(":")[0]')
-		"""
+		r'''
 		jquery.find_append_file(res, file.file.get(config.TXT.WHOIS_ASN ), '.asns // empty | .[]'                                         )
-		"""
+		'''
 		# --------------------------------
 		return tool.identifier
 
@@ -177,10 +177,10 @@ class AutoRecon:
 		grep.find_append_file(res, file.file.get(config.TXT.IP               ), r"(?<=(?:a_record|contains)\ \-\-\>\ )[^\s]+"              )
 		grep.find_append_file(res, file.file.get(config.TXT.SUBDOMAIN        ), r"^[^\s]+(?=\ \(FQDN\))"                                   )
 		grep.find_append_file(res, file.file.get(config.TXT.SUBDOMAIN        ), r"(?<=ptr_record\ \-\-\>\ )[^\s]+"                         )
-		"""
+		r'''
 		grep.find_append_file(res, file.file.get(config.TXT.WHOIS_ASN        ), r"^\d+(?=\ \(ASN\))"                                       )
 		grep.find_append_file(res, file.file.get(config.TXT.WHOIS_CIDR       ), r"^[^\s]+(?=\ \(Netblock\))|(?<=announces\ \-\-\>\ )[^\s]+")
-		"""
+		'''
 		# --------------------------------
 		return tool.identifier
 
@@ -330,13 +330,15 @@ class AutoRecon:
 		filter.file(config.TXT.SUBDOMAIN)
 		out   = directory.directory.init_tools_file("httpx", "json")
 		input = file.file.get(config.TXT.SUBDOMAIN)
+		# NOTE: httpx lowercases the file path passed to "-r", so a path with uppercase letters is silently not found - pass the resolvers inline instead.
+		resolvers = (",").join(file.read(self.__args.resolvers))
 		run.single(
 			cmd = [
 				"httpx-toolkit -silent -nc -random-agent -p 80,81,443,4443,8000,8008,8080,8081,8403,8443,8888,9000,9008,9080,9081,9403,9443",
 				run.set_opt(tool.base.args["threads"], "-t"      ),
 				run.set_opt(tool.base.args["timeout"], "-timeout"),
 				run.set_opt(tool.base.args["retries"], "-retries"),
-				run.set_opt(self.__args.resolvers    , "-r"      ),
+				run.set_opt(resolvers                , "-r"      ),
 				run.set_opt(input.path               , "-l"      ),
 				run.set_opt(out.path                 , "-json -o")
 			]
@@ -521,7 +523,7 @@ class AutoRecon:
 				run.set_opt(query                    , "-shodan" )
 			]
 		)
-		res = jquery.results(res, "subject_common_name", "ip", '{ip: "\(.ip):\(.port)"} + (if .host != "" then {subdomain: .host} else {} end)')
+		res = jquery.results(res, "subject_common_name", "ip", r'{ip: "\(.ip):\(.port)"} + (if .host != "" then {subdomain: .host} else {} end)')
 		file.insert(jquery.jdump(res), file.file.get(config.JSON.CERT_SUBJECT_COMMON_NAME_TO_IP))
 		# --------------------------------
 		return tool.identifier

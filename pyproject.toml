@@ -1,17 +1,18 @@
 [build-system]
-requires = ["setuptools>=75.3.0"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "auto-recon"
-version = "1.1.0"
+version = "1.2.0"
 authors = [{ name = "Ivan Sincek" }]
 description = "Not another auto-reconnaissance framework."
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = []
 classifiers = [
 	"Programming Language :: Python :: 3",
-	"License :: OSI Approved :: MIT License",
 	"Operating System :: POSIX :: Linux"
 ]
 dependencies = [
@@ -31,9 +32,6 @@ dependencies = [
 
 [project.scripts]
 auto-recon = "auto_recon.main:main"
-
-[tool.setuptools]
-license-files = []
 
 [tool.setuptools.packages.find]
 where = ["src"]

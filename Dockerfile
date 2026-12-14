@@ -46,13 +46,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python3 -m pip install --upgrade --no-cache-dir pip build setuptools wheel \
 	git+https://github.com/darkoperator/dnsrecon@1.6.0 \
 	git+https://github.com/hannob/snallygaster@v0.0.15 \
-	git+https://github.com/ivan-sincek/auto-recon@v1.1.0 \
+	git+https://github.com/ivan-sincek/auto-recon@v1.2.0 \
 	git+https://github.com/ivan-sincek/chad@v7.6 \
 	git+https://github.com/ivan-sincek/forbidden@v13.4 \
-	git+https://github.com/ivan-sincek/scrapy-scraper@v4.0 \
-	git+https://github.com/laramies/theHarvester@4.10.0
+	git+https://github.com/ivan-sincek/scrapy-scraper@v4.0
 
-ENV PLAYWRIGHT_BROWSERS_PATH=/home/auto-recon/pw-browsers
+# NOTE: theHarvester pins exact dependency versions that conflict with dnsrecon, so it gets its own virtual environment.
+RUN python3 -m venv /opt/theharvester \
+	&& /opt/theharvester/bin/pip install --upgrade --no-cache-dir pip git+https://github.com/laramies/theHarvester@4.10.0 \
+	&& ln -s /opt/theharvester/bin/theHarvester /usr/local/bin/theHarvester
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
 RUN python3 -m pip install --upgrade --no-cache-dir playwright && python3 -m playwright install --with-deps chromium
 
 RUN apt-get purge -y --auto-remove git \
@@ -63,11 +67,15 @@ RUN apt-get purge -y --auto-remove git \
 COPY --from=rust-tools /usr/local/cargo/bin/feroxbuster /usr/local/bin/feroxbuster
 COPY --from=go-tools /go/bin/ /usr/local/bin/
 
-RUN echo -e 'providers=["wayback","commoncrawl","otx","urlscan"]\nblacklist=["ttf","woff","svg","png","jpg"]' > /home/auto-recon/.gau.toml
+RUN mkdir -p /home/auto-recon && printf 'providers=["wayback","commoncrawl","otx","urlscan"]\nblacklist=["ttf","woff","svg","png","jpg"]\n' > /home/auto-recon/.gau.toml
 RUN nuclei -update-templates -ud /home/auto-recon/nuclei-templates
 
-RUN groupadd -r auto-recon && useradd -r -m -d /home/auto-recon -g auto-recon auto-recon && chown -R auto-recon:auto-recon /home/auto-recon
+RUN groupadd -r auto-recon && useradd -r -m -d /home/auto-recon -g auto-recon auto-recon \
+	&& mkdir /home/auto-recon/workdir \
+	&& chown -R auto-recon:auto-recon /home/auto-recon \
+	&& chmod -R a+rwX /home/auto-recon
 USER auto-recon
-WORKDIR /home/auto-recon
+ENV HOME=/home/auto-recon
+WORKDIR /home/auto-recon/workdir
 
 ENTRYPOINT [ "auto-recon" ]

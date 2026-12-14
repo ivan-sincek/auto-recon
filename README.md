@@ -35,20 +35,20 @@ python3 -m pip install --upgrade build
 
 python3 -m build
 
-python3 -m pip install dist/auto_recon-1.1.0-py3-none-any.whl
+python3 -m pip install dist/auto_recon-1.2.0-py3-none-any.whl
 ```
 
-Check the [Dockerfile](https://github.com/ivan-sincek/auto-recon/blob/main/Dockerfile) on how to install all the required tools.
+The required tools must be installed separately, check the [Dockerfile](https://github.com/ivan-sincek/auto-recon/blob/main/Dockerfile) for the full list and versions.
 
 ### Build and Install From the Dockerfile
 
 ```bash
 git clone https://github.com/ivan-sincek/auto-recon && cd auto-recon
 
-docker build --no-cache -t auto-recon:1.1.0 .
+docker build --no-cache -t auto-recon:1.2.0 .
 ```
 
-_DNSRecon might not properly load the provided wordlist when it is passed from outside the container environment._
+The image includes all the required tools.
 
 ## How to Run
 
@@ -65,23 +65,32 @@ auto-recon -d example.com -o results -s subdomains.txt -r resolvers.txt -w wordl
 ```bash
 mkdir workdir # move all your wordlists here
 
-docker run --rm -it -v "./workdir:/home/auto-recon" auto-recon:1.1.0 -d example.com -o results
+docker run --rm -it --user "$(id -u):$(id -g)" -v "auto-recon-home:/home/auto-recon" -v "./workdir:/home/auto-recon/workdir" auto-recon:1.2.0 -d example.com -o results
 
-docker run --rm -it -v "./workdir:/home/auto-recon" auto-recon:1.1.0 -d example.com -o results -s subdomains.txt -r resolvers.txt -w wordlist.txt
+docker run --rm -it --user "$(id -u):$(id -g)" -v "auto-recon-home:/home/auto-recon" -v "./workdir:/home/auto-recon/workdir" auto-recon:1.2.0 -d example.com -o results -s subdomains.txt -r resolvers.txt -w wordlist.txt
 ```
 
-_DNSRecon might not properly load the provided wordlist when it is passed from outside the container environment._
+* `--user` runs the container as your user, so it can read your wordlists and you own the results.
+* `auto-recon-home` is the container's home directory, stored as a volume. It keeps the configuration files and API keys of individual tools between runs.
+* `workdir` is the container's working directory. File paths are relative to it, and the results are saved to `workdir/results`.
+* Do not mount a host directory over `/home/auto-recon`. It hides the configuration files and templates of individual tools.
 
-To debug or add API keys for individual tools, open the shell by running:
+To debug or add API keys for individual tools, open a shell inside the container:
 
 ```bash
-docker run --rm -it --entrypoint bash auto-recon:1.1.0
+docker run --rm -it --user "$(id -u):$(id -g)" -v "auto-recon-home:/home/auto-recon" --entrypoint bash auto-recon:1.2.0
+```
+
+To reset changes inside `/home/auto-recon`, run:
+
+```bash
+docker volume rm auto-recon-home
 ```
 
 ## Usage
 
 ```fundamental
-Auto Recon v1.1.0 ( github.com/ivan-sincek/auto-recon )
+Auto Recon v1.2.0 ( github.com/ivan-sincek/auto-recon )
 
 Usage:   auto-recon -d domain      -o out     [-s subdomains    ] [-r resolvers    ] [-w wordlist    ]
 Example: auto-recon -d example.com -o results [-s subdomains.txt] [-r resolvers.txt] [-w wordlist.txt]

@@ -2,7 +2,7 @@
 
 from . import array as __array, config, debug, exclusion, file as __file, grep, ip, jquery, url
 
-'''
+r'''
 def remove_www(text: str):
 	"""
 	Remove the first match from a text using the `^www\.|(?<=\:\/\/)www\.` RegEx pattern.

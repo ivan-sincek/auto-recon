@@ -38,7 +38,7 @@ class JQ(enum.Enum):
 	Enum containing JQ filter keys.\n
 	Edit or add more JQ filters here.
 	"""
-	DNSRECON = f'(map(select(.type | test("^A$|^AAAA$|^CNAME$|^MX$|^NX$|^PTR$|^SRV$"))) | . - map(select(.address // "" | test("{PLACEHOLDER_EXCLUSIONS}"))) | . - map(select(.exchange // "" | test("{PLACEHOLDER_EXCLUSIONS}"))) | . - map(select(.name // "" | test("{PLACEHOLDER_EXCLUSIONS}"))) | . - map(select(.target // "" | test("{PLACEHOLDER_EXCLUSIONS}")))) + (map(select(.type | test("^TXT$")))) | .[]'
+	DNSRECON = f'(map(select(.type | test("^A$|^AAAA$|^CNAME$|^MX$|^NX$|^PTR$|^SRV$"))) | map(select(.address // "" | test("{PLACEHOLDER_EXCLUSIONS}") | not)) | map(select(.exchange // "" | test("{PLACEHOLDER_EXCLUSIONS}") | not)) | map(select(.name // "" | test("{PLACEHOLDER_EXCLUSIONS}") | not)) | map(select(.target // "" | test("{PLACEHOLDER_EXCLUSIONS}") | not))) + (map(select(.type | test("^TXT$")))) | .[]'
 	HOST     = f'. - map(select(.{PLACEHOLDER_KEY}[] | test("{PLACEHOLDER_EXCLUSIONS}"))) | .[]'
 
 	def set(self, exclusions: list[str] = None):
